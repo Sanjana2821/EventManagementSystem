@@ -1,0 +1,146 @@
+﻿@{
+    ViewData["Title"] = "Create Event";
+}
+
+<h2>Create Event</h2>
+
+<br />
+
+<!-- Event Inputs -->
+<input type="text" id="eventName" placeholder="Enter Event Name" />
+<input type="date" id="eventDate" />
+
+<br />
+<br />
+
+<!-- Add Ticket Button -->
+<button id="addTicket">Add Ticket</button>
+
+<br />
+<br />
+
+<!-- Ticket Table -->
+<table border="1" id="ticketTable" style="width:60%">
+    <tr>
+        <th>Ticket Name</th>
+        <th>Price</th>
+        <th>Action</th>
+    </tr>
+</table>
+
+<br />
+
+<!-- Save Button -->
+<button id="saveEvent">Save Event</button>
+
+<!-- jQuery CDN -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+
+    // Add Ticket Row
+    $("#addTicket").click(function () {
+
+        var row = `
+            <tr>
+                <td><input type="text" class="ticketName" /></td>
+                <td><input type="number" class="price" /></td>
+                <td>
+                    <button class="saveRow">Save</button>
+                    <button class="editRow" style="display:none;">Edit</button>
+                    <button class="delete">Delete</button>
+                </td>
+            </tr>
+        `;
+
+        $("#ticketTable").append(row);
+    });
+
+    // Save Ticket Row (Validation + Lock)
+    $(document).on("click", ".saveRow", function () {
+
+        var row = $(this).closest("tr");
+
+        var name = row.find(".ticketName").val();
+        var price = row.find(".price").val();
+
+        if (name === "" || price === "") {
+            alert("Fill all fields");
+            return;
+        }
+
+        // Convert inputs to text
+        row.find(".ticketName").replaceWith(`<span class="ticketName">${name}</span>`);
+        row.find(".price").replaceWith(`<span class="price">${price}</span>`);
+
+        row.find(".saveRow").hide();
+        row.find(".editRow").show();
+    });
+
+    // Edit Ticket
+    $(document).on("click", ".editRow", function () {
+
+        var row = $(this).closest("tr");
+
+        var name = row.find(".ticketName").text();
+        var price = row.find(".price").text();
+
+        row.find(".ticketName").replaceWith(`<input type="text" class="ticketName" value="${name}" />`);
+        row.find(".price").replaceWith(`<input type="number" class="price" value="${price}" />`);
+
+        row.find(".saveRow").show();
+        row.find(".editRow").hide();
+    });
+
+    // Delete Ticket
+    $(document).on("click", ".delete", function () {
+        $(this).closest("tr").remove();
+    });
+
+    // Save Event (Final)
+    $("#saveEvent").click(function () {
+
+        var eventName = $("#eventName").val();
+        var eventDate = $("#eventDate").val();
+
+        if (eventName === "" || eventDate === "") {
+            alert("Fill event details");
+            return;
+        }
+
+        var tickets = [];
+
+        $("#ticketTable tr").each(function (index) {
+
+            if (index !== 0) {
+
+                var name = $(this).find(".ticketName").text();
+                var price = $(this).find(".price").text();
+
+                if (name && price) {
+                    tickets.push({
+                        TicketName: name,
+                        Price: price
+                    });
+                }
+            }
+        });
+
+        // AJAX call
+        $.ajax({
+            url: '/Event/SaveEvent',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                EventName: eventName,
+                EventDate: eventDate,
+                Tickets: tickets
+            }),
+            success: function () {
+                alert("Saved Successfully!");
+                location.reload();
+            }
+        });
+    });
+
+</script>
